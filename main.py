@@ -2,51 +2,69 @@
 import json
 import csv
 import os
+from typing import List, Dict
 from dotenv import load_dotenv
 
+# Load environment variables
 load_dotenv()
 BOT_NAME = os.getenv("BOT_NAME", "MyChatBot")
 
 
-class ChatBot:
-    def __init__(self):
-        self.history = []
+# Parent class
+class BotBase:
 
-    def get_reply(self, message):
+    def get_reply(self, message: str) -> str:
+        return "Sorry, I don't understand."
+
+
+# Child class - Inheritance
+class ChatBot(BotBase):
+
+    def __init__(self) -> None:
+        self.history: List[Dict[str, str]] = []
+
+    # Chatbot responses
+    def get_reply(self, message: str) -> str:
         message = message.lower()
+        words = message.split()
 
-        if "hello" in message or "hi" in message:
+        if "hello" in words or "hi" in words:
             return "Hello! Welcome!"
 
-        elif "name" in message:
+        elif "name" in words:
             return "My name is " + BOT_NAME
 
-        elif "python" in message:
+        elif "python" in words:
             return "Python is a popular programming language."
 
         elif "how are you" in message:
             return "I am fine. Thank you!"
 
-        elif "bye" in message:
+        elif "bye" in words:
             return "Goodbye! Have a nice day!"
 
         else:
-            return "Sorry, I don't understand."
+            return super().get_reply(message)
 
-    def save_history(self):
+    # Save chat history using JSON
+    def save_history(self) -> None:
         with open("chat_history.json", "w") as file:
             json.dump(self.history, file, indent=4)
+
         print("Chat history saved!")
 
-    def load_history(self):
+    # Load previous chat history
+    def load_history(self) -> None:
         try:
             with open("chat_history.json", "r") as file:
                 self.history = json.load(file)
+
         except (FileNotFoundError, json.JSONDecodeError):
             self.history = []
 
 
-def read_students():
+# Read student details from CSV
+def read_students() -> None:
     try:
         with open("students.csv", "r") as file:
             reader = csv.DictReader(file)
@@ -62,19 +80,24 @@ def read_students():
         print("Student data is not available.")
 
 
-def main():
+# Main function
+def main() -> None:
     bot = ChatBot()
     bot.load_history()
 
-    print("Welcome to", BOT_NAME)
+    print("\nWelcome to", BOT_NAME)
     print("Type 'exit' to stop the chatbot.")
 
     while True:
-        user_input = input("\nYou: ")
+        user_input = input("\nYou: ").strip()
 
         if user_input.lower() == "exit":
             bot.save_history()
             break
+
+        if not user_input:
+            print("Please enter a message.")
+            continue
 
         reply = bot.get_reply(user_input)
         print(BOT_NAME + ":", reply)
